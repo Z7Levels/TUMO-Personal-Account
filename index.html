@@ -1060,10 +1060,62 @@
           <div class="kpi-label" data-i18n="kpiAttendance">Посещаемость</div>
           <div class="kpi-value" id="parentAttVal">100<small>%</small></div>
           <div class="progress-track"><div class="progress-fill" id="parentAttBar" style="width:100%"></div></div>
+          <div class="kpi-foot" id="parentAttFoot" style="margin-top:8px;">—</div>
         </div>
         <div class="card"><div class="kpi-label">Present</div><div class="kpi-value" id="parentPresentVal">14</div></div>
         <div class="card"><div class="kpi-label">Late</div><div class="kpi-value" id="parentLateVal">0</div></div>
         <div class="card"><div class="kpi-label">Absent</div><div class="kpi-value" id="parentAbsVal">0</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-eyebrow" id="parentProfileEyebrow">TA-2018</div>
+              <div class="card-title" data-i18n="navOverview">Обзор</div>
+            </div>
+            <span class="badge badge-purple" id="parentStageBadge">Self-learning</span>
+          </div>
+          <div class="meta-grid">
+            <div><div class="meta-label" data-i18n="metaCoach">Коуч</div><div class="meta-value" id="parentCoachVal">—</div></div>
+            <div><div class="meta-label" data-i18n="metaPair">Твоя пара</div><div class="meta-value" id="parentPairVal">—</div></div>
+            <div><div class="meta-label" data-i18n="metaAge">Возраст</div><div class="meta-value" id="parentAgeVal">—</div></div>
+            <div><div class="meta-label">Excused</div><div class="meta-value" id="parentExcusedVal">0</div></div>
+          </div>
+          <div class="meta-label" style="font-weight:700; color:var(--text-main);" data-i18n="myDirections">Мои направления</div>
+          <div id="parentSkillChips" class="chips-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-eyebrow" data-i18n="nowEyebrow">СЕЙЧАС</div>
+              <div class="card-title" data-i18n="planTitle">Мой учебный план</div>
+            </div>
+          </div>
+          <div class="plan-item">
+            <div class="plan-title" data-i18n="ongoingTitle">Текущий воркшоп (Ongoing)</div>
+            <div class="plan-desc" data-i18n="ongoingDesc">Graphic Design Level I · 3 этаж, каб. 13 · Вт, Пт 14:30-16:30</div>
+          </div>
+          <div class="plan-item">
+            <div class="plan-title" data-i18n="nextTitle">Следующий воркшоп (Subscribed)</div>
+            <div class="plan-desc" data-i18n="nextDesc">3D Modeling Level I · 3 этаж, каб. 12 · Январский цикл</div>
+          </div>
+          <div class="plan-item">
+            <div class="plan-title" data-i18n="revisionTitle">Требует доработки (1)</div>
+            <div class="plan-desc" data-i18n="revisionDesc">MOT-02 · Transforming a Story — исправить скорость появления текста.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-eyebrow" data-i18n="tracksEyebrow">НАПРАВЛЕНИЯ</div>
+            <div class="card-title" data-i18n="tracksTitle">Выполнение по трекам</div>
+          </div>
+        </div>
+        <div id="parentTracksList"></div>
       </div>
     </main>
   </div>
@@ -1617,7 +1669,11 @@
       }).join("");
       const d = translations[currentLang];
       document.getElementById("historyList").innerHTML = activities.filter(a => a.status !== "Progress").map(a => `<div class="list-row"><div><div style="font-size:13.5px; font-weight:700;">${a.code} · ${a.title}</div><div style="font-size:12px; color:var(--text-subtle);">${a.date || "—"}</div></div><span class="badge ${a.status === 'Award' ? 'badge-green' : 'badge-amber'}">${a.status === 'Award' ? d.statusAward : d.statusReject}</span></div>`).join("");
-      document.getElementById("friendsList").innerHTML = friendsData.map(f => `<div class="list-row"><div><div style="font-size:13.5px; font-weight:700;">${f.id}</div><div style="font-size:12px; color:var(--text-subtle);">${f.role}</div></div><span class="badge ${f.status === 'accepted' ? 'badge-green' : 'badge-amber'}">${f.status === 'accepted' ? d.acceptedBadge : d.pendingBadge}</span></div>`).join("");
+      document.getElementById("friendsList").innerHTML = friendsData.map(f => {
+        const friendAcc = Object.values(accounts).find(a => a.id === f.id);
+        const friendName = friendAcc ? friendAcc.fullName : f.id;
+        return `<div class="list-row"><div><div style="font-size:13.5px; font-weight:700;">${friendName}</div><div style="font-size:12px; color:var(--text-subtle);">${f.id} · ${f.role}</div></div><span class="badge ${f.status === 'accepted' ? 'badge-green' : 'badge-amber'}">${f.status === 'accepted' ? d.acceptedBadge : d.pendingBadge}</span></div>`;
+      }).join("");
       renderCalendar();
     }
 
@@ -1752,33 +1808,81 @@
     document.getElementById("openParentBtn").addEventListener("click", () => {
       let tok = localStorage.getItem(PARENT_TOKEN_KEY);
       if (!tok) { tok = Math.random().toString(36).slice(2, 10); localStorage.setItem(PARENT_TOKEN_KEY, tok); }
-      document.getElementById("parentLinkBox").textContent = `${window.location.href.split("?")[0]}?parentToken=${tok}`;
+      const uParam = currentUser ? `&u=${encodeURIComponent(currentUser)}` : "";
+      document.getElementById("parentLinkBox").textContent = `${window.location.href.split("?")[0]}?parentToken=${tok}${uParam}`;
       document.getElementById("parentModal").classList.add("open");
     });
     document.getElementById("copyParentBtn").addEventListener("click", () => {
       const txt = document.getElementById("parentLinkBox").textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      const tmp = document.createElement("textarea");
+      tmp.value = txt;
+      document.body.appendChild(tmp);
+      tmp.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(tmp);
       showToast(translations[currentLang].copied);
     });
-    document.getElementById("previewParentBtn").addEventListener("click", () => {
-      const u = accounts[currentUser] || accounts["zhasmin.utebaeva"];
+    function openParentViewFor(username) {
+      const key = (username && accounts[username]) ? username : "zhasmin.utebaeva";
+      const u = accounts[key];
+      const d = translations[currentLang];
+      const counted = u.present + u.late + u.absent;
+      const pct = counted > 0 ? Math.round(((u.present + u.late) / counted) * 100) : 100;
+
       document.getElementById("parentHeroEyebrow").textContent = `TUMO ASTANA · ${u.id}`;
       document.getElementById("parentStudentName").textContent = u.fullName;
+      document.getElementById("parentProfileEyebrow").textContent = u.id;
+      document.getElementById("parentStageBadge").textContent = u.stage;
+      document.getElementById("parentStatusBadge").textContent = u.status;
+      document.getElementById("parentStatusBadge").className = "badge " + (u.status === "Active" ? "badge-green" : "badge-red");
+      document.getElementById("parentFreezeBanner").classList.toggle("show", u.status === "Freeze" || !u.recentPresentOrLate);
+
+      document.getElementById("parentAttVal").innerHTML = `${pct}<small>%</small>`;
+      document.getElementById("parentAttBar").style.width = `${pct}%`;
+      document.getElementById("parentAttBar").style.background = pct >= 80 ? "var(--accent-green)" : pct >= 60 ? "#f59e0b" : "#ef4444";
+      document.getElementById("parentAttFoot").textContent = `${u.present + u.late} / ${counted} (${d.withoutExcused})`;
       document.getElementById("parentPresentVal").textContent = u.present;
       document.getElementById("parentLateVal").textContent = u.late;
       document.getElementById("parentAbsVal").textContent = u.absent;
+      document.getElementById("parentExcusedVal").textContent = u.excused || 0;
+
+      document.getElementById("parentCoachVal").textContent = u.coach;
+      document.getElementById("parentPairVal").textContent = u.pair;
+      document.getElementById("parentAgeVal").textContent = `${u.age} · ${u.joined}`;
+      document.getElementById("parentSkillChips").innerHTML = u.skills.map(s => `<span class="chip">${trSkill(s)}</span>`).join("");
+
+      const tracks = [
+        { name: "3D-моделирование", done: 4, total: 5, color: "#8b5cf6" },
+        { name: "Анимация", done: 4, total: 4, color: "#22c55e" },
+        { name: "Моушн-дизайн", done: 2, total: 3, color: "#84cc16" },
+        { name: "Графический дизайн", done: 1, total: 6, color: "#3b82f6" }
+      ];
+      document.getElementById("parentTracksList").innerHTML = tracks.map(t => {
+        const tp = Math.round((t.done / t.total) * 100);
+        return `<div class="track-row"><div class="track-top"><span>${trSkill(t.name)}</span><span>${t.done} / ${t.total} (${tp}%)</span></div><div class="progress-track"><div class="progress-fill" style="width:${tp}%; background:${t.color};"></div></div></div>`;
+      }).join("");
+
       document.getElementById("parentModal").classList.remove("open");
+      document.getElementById("authScreen").classList.remove("active");
       document.getElementById("appShell").classList.remove("active");
       document.getElementById("parentScreen").classList.add("active");
+    }
+    document.getElementById("previewParentBtn").addEventListener("click", () => {
+      openParentViewFor(currentUser || "zhasmin.utebaeva");
     });
     document.getElementById("parentBackToLoginBtn").addEventListener("click", () => {
       document.getElementById("parentScreen").classList.remove("active");
-      document.getElementById("appShell").classList.add("active");
+      if (currentUser && accounts[currentUser]) {
+        document.getElementById("appShell").classList.add("active");
+      } else {
+        document.getElementById("authScreen").classList.add("active");
+      }
     });
     document.getElementById("regenParentBtn").addEventListener("click", () => {
       const tok = Math.random().toString(36).slice(2, 10);
       localStorage.setItem(PARENT_TOKEN_KEY, tok);
-      document.getElementById("parentLinkBox").textContent = `${window.location.href.split("?")[0]}?parentToken=${tok}`;
+      const uParam = currentUser ? `&u=${encodeURIComponent(currentUser)}` : "";
+      document.getElementById("parentLinkBox").textContent = `${window.location.href.split("?")[0]}?parentToken=${tok}${uParam}`;
     });
     document.getElementById("revokeParentBtn").addEventListener("click", () => {
       localStorage.removeItem(PARENT_TOKEN_KEY);
@@ -1793,7 +1897,17 @@
     applyTheme(currentTheme);
     applyTextSize(currentTextSize);
     applyLanguage(currentLang);
-    if (currentUser && accounts[currentUser]) {
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const parentTokenParam = urlParams.get("parentToken");
+    const parentUserParam = urlParams.get("u");
+
+    if (parentTokenParam) {
+      const targetUser = (parentUserParam && accounts[parentUserParam])
+        ? parentUserParam
+        : (currentUser && accounts[currentUser] ? currentUser : "zhasmin.utebaeva");
+      openParentViewFor(targetUser);
+    } else if (currentUser && accounts[currentUser]) {
       applyUserProfile(currentUser);
       document.getElementById("authScreen").classList.remove("active");
       document.getElementById("appShell").classList.add("active");
